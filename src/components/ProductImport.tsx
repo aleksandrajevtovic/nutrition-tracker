@@ -33,7 +33,7 @@ function ImportChooser({foods, onSelect, onClose, onReview, active, onAssignBarc
   const alive = useRef(true);
   const notify = useToast();
   const guard = useDraftGuard('Produktimport', {barcode,text,photo}, false, 'product-import');
-  const close = () => {if (guard.confirmLeave()) onClose();};
+  const close = () => {if (!guard.confirmLeave()) return false;onClose();return true;};
   const dialog = useImportDialog(close, active);
   useEffect(() => {alive.current=true;return () => {alive.current=false;operation.current?.abort();};}, []);
   useEffect(() => () => {if(photo) URL.revokeObjectURL(photo);}, [photo]);

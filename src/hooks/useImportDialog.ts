@@ -1,11 +1,14 @@
-import {useEffect, useRef} from 'react';
+import {useContext, useEffect, useRef} from 'react';
+import {DialogBackContext} from './useBrowserNavigation';
 
 // Keep keyboard interaction inside the active import/editor dialog and restore its trigger.
-export function useImportDialog(onClose: () => void, active = true) {
+export function useImportDialog(onClose: () => boolean | void, active = true) {
+  const registerBack = useContext(DialogBackContext);
   const ref = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null | undefined>(undefined);
   const latestActive = useRef(active); latestActive.current = active;
   const latestClose = useRef(onClose); latestClose.current = onClose;
+  useEffect(() => {if (active) return registerBack(() => latestClose.current());}, [active, registerBack]);
   useEffect(() => {
     if (!active) return;
     if (opener.current === undefined) opener.current = document.activeElement as HTMLElement | null;

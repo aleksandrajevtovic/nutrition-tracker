@@ -32,7 +32,7 @@ export default function RecipeEditor({food,foods,existing,onSave,onClose,copySou
   const saving=useRef(false),form=useRef<HTMLFormElement>(null);
   const notify=useToast(),confirmNavigation=useNavigationGuard();
   const guard=useDraftGuard('Rezept',{name,servings,finishedWeight,ingredients,instructions},busy,'recipe-editor');
-  const close=()=>{if(confirmNavigation(['recipe-editor','recipe-ingredient']))onClose();};
+  const close=()=>{if(!confirmNavigation(['recipe-editor','recipe-ingredient']))return false;onClose();return true;};
   const dialog=useImportDialog(close,!creatingFood);
   const totals=recipeTotals(ingredients),count=parseWeight(servings);
   const yieldGrams=finishedWeight.trim() ? parseWeight(finishedWeight) : totals.grams;

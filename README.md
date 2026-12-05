@@ -19,9 +19,17 @@ npm run dev
 4. Auf den `main`-Branch pushen. Der Workflow baut die Anwendung und veröffentlicht sie automatisch.
 5. Unter **Actions** den erfolgreichen Deploy abwarten. Die URL ist in der Regel `https://DEIN-NAME.github.io/nutrition-tracker/`.
 
+Vor jeder Veröffentlichung laufen `npm test`, der Produktionsbuild und die Browserchecks. Die Browserchecks prüfen auf Handy- und Desktopgröße unter anderem Hinzufügen, Bearbeiten, Rückgängig, Entwurfswiederherstellung, Produktsuche, Sicherungsimport und Zurück-Navigation. Ein fehlgeschlagener Check verhindert die Veröffentlichung.
+
+Lokal: `npm test`, anschließend `npm run build` und `npm run test:browser`. Die Browserchecks verwenden unter Windows Microsoft Edge, unter Linux Chromium. Chromium lässt sich mit `npx playwright-core install --with-deps chromium` installieren; über `BROWSER_CHANNEL` kann ein anderer installierter Browser gewählt werden.
+
 Das Projekt nutzt relative Asset-Pfade (`base: './'`) und funktioniert dadurch auch unter einem Repository-Unterpfad.
 
 ## Schutz ungespeicherter Eingaben
+
+Schlägt das Laden der App oder der Tagesdaten fehl, erscheint ein Fehlerzustand mit „Erneut versuchen“. Fehlgeschlagene Tagesabfragen werden nicht als leerer Tag oder als Nullwerte dargestellt. Andere App-Bereiche bleiben bei einem Fehler der Tagesabfrage erreichbar.
+
+Die Zurück- und Vorwärts-Navigation des Browsers berücksichtigt App-Bereiche und das geöffnete Datum. Bei einem offenen Dialog schließt „Zurück“ zunächst diesen Dialog. Ungespeicherte Eingaben werden auch hierbei geprüft; „Abbrechen“ erhält Formular und Bereich. Vorwärts öffnet keine bereits geschlossenen oder gespeicherten Dialogentwürfe erneut.
 
 Beim Datums- oder Seitenwechsel und beim Schließen oder Ersetzen eines geänderten Formulars fragt die App, ob die ungespeicherten Änderungen verworfen werden sollen. Mit „Abbrechen“ bleiben Formular, Datum und Eingaben erhalten. Unveränderte Formulare sowie erfolgreich gespeicherte Eingaben lösen keine Rückfrage aus. Während eines laufenden Speichervorgangs wird der Wechsel verhindert.
 
@@ -65,6 +73,8 @@ Mengenänderungen und das Skalieren beim Kopieren oder über Vorlagen rechnen di
 Portionsmengen werden über `src/quantityLabels.ts` einheitlich angezeigt: Aus „2 × 1 Becher“ wird „2 Becher · 300 g“, aus zwei Scheiben „2 Scheiben · 80 g“. Eigene Größen bleiben beispielsweise „2 × Klein · 160 g“. Die Anzeige gilt im kompakten und normalen Tagebuch, bei Mengenänderungen, zuletzt verwendeten Lebensmitteln, Suchtreffern, Rezeptzutaten und geplanten Mahlzeiten. Zahlen, freie Portionsnamen und gespeicherte Gewichte werden dafür nicht verändert; historische Einträge verwenden weiterhin ihre eigenen gespeicherten Angaben. Gramm-, ml- und andere Mengenumrechnungen bleiben unverändert.
 
 ## Lebensmittel übersichtlich anlegen und bearbeiten
+
+Produktsuche, Filter und Scrollposition bleiben beim Wechsel in einen anderen App-Bereich und zurück für die laufende App-Sitzung erhalten.
 
 Auch im Tagebuch bietet die Lebensmittelsuche „Lebensmittel anlegen“ an, selbst wenn keine Treffer vorhanden sind. Der Suchtext wird als Name vorgeschlagen. „Speichern und zum Eintrag“ speichert das neue Produkt und wählt es im bestehenden Eintrag aus; das Mengenfeld ist zunächst leer und wird fokussiert. Die Einheit orientiert sich an der Nährwertbasis (g, ml oder Portion). Mahlzeit und Notiz bleiben erhalten. Abbrechen erhält zusätzlich das zuvor ausgewählte Lebensmittel samt Menge, Einheit und noch nicht gespeicherten Umrechnungen. Neue und bestehende Tagebucheinträge unterstützen diesen Ablauf. Erst das Speichern des Tagebucheintrags erfasst eine verzehrte Menge; ein bereits gespeichertes Produkt bleibt auch beim späteren Verwerfen des Eintrags in der Produktliste.
 
@@ -239,6 +249,10 @@ Rezepte samt Zutaten und Zubereitungsnotizen sind Teil der Produkte in der Daten
 ## Letzter Sicherungsexport
 
 Die Datensicherungsseite zeigt den letzten erfassten Export mit deutschem Datum und Uhrzeit für Europe/Ljubljana. Ohne erfassten Export erscheint „Noch kein Export erfasst“. Der Zeitpunkt wird nach dem Start eines Sicherungsdownloads in diesem Browser gespeichert und bleibt nach einem Neuladen erhalten. Der Browser kann das endgültige Speichern oder Abbrechen des Downloads nicht bestätigen.
+
+Außerhalb der Sicherungsseite erscheint bei vorhandenen Daten ein dezenter Hinweis, wenn noch kein Export erfasst wurde oder der letzte mindestens sieben Tage zurückliegt. „Zur Datensicherung“ öffnet den Sicherungsbereich. Über das × lässt sich die Erinnerung für eine Woche ausblenden; die Auswahl bleibt lokal gespeichert. Ein neuer Export aktualisiert den Hinweis sofort.
+
+Vor einem Import wird die gesamte Datei ohne Schreibzugriff geprüft. Eine Vorschau zeigt Erstellungsdatum, Anzahl der Lebensmittel, enthaltene Rezepte und Tagebucheinträge sowie die zusätzlich ersetzten Datenbereiche. Erst „Daten ersetzen und importieren“ führt den Import aus. „Abbrechen“ verändert keine gespeicherten Daten; „Aktuelle Daten zuerst exportieren“ erstellt vorher eine Sicherung. Ungültige Dateien werden vor der Vorschau abgewiesen. Beim eigentlichen Import werden die Daten erneut geprüft und weiterhin in einer gemeinsamen Transaktion ersetzt.
 
 Der Exportverlauf ist geräte- und browserspezifisch. Er wird nicht in die Sicherungsdatei aufgenommen und bei einem Import nicht überschrieben. Exporte vor Einführung dieser Anzeige können nicht nachträglich erkannt werden.
 

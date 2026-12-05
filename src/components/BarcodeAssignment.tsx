@@ -14,7 +14,7 @@ export default function BarcodeAssignment({barcode, foods, onLinked, onClose}: {
   const revision = useRef(getDataRevision()), running = useRef(false);
   const guard = useDraftGuard('Barcode-Zuordnung', selected?.id, busy, 'barcode-assignment');
   const notify = useToast();
-  const close = () => {if (guard.confirmLeave()) onClose();};
+  const close = () => {if (!guard.confirmLeave()) return false;onClose();return true;};
   const dialog = useImportDialog(close);
   const candidates = foods.filter(food => !food.barcode);
   return <div ref={dialog} tabIndex={-1} className="overlay" role="dialog" aria-modal="true" aria-labelledby="barcode-assignment-title">

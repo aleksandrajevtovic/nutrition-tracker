@@ -24,8 +24,9 @@ import {nutrientMissing} from '../nutrientCoverage';
 import {useSavedEntryFeedback} from '../hooks/useSavedEntryFeedback';
 import type {useMealCollapse} from '../hooks/useMealCollapse';
 
-export default function DiaryPage({date, foods, entries, mealCollapse, onDateChange, onSave, onDelete, onCopy, onQuantityChange, onSaveFood, onTransfer}: {
+export default function DiaryPage({date, foods, entries, available, mealCollapse, onDateChange, onSave, onDelete, onCopy, onQuantityChange, onSaveFood, onTransfer}: {
   date: string; foods: Food[]; entries: Entry[]; onDateChange: (date: string) => void;
+  available: boolean;
   mealCollapse: ReturnType<typeof useMealCollapse>;
   onSave: (entry: Entry, conversions: Partial<Food>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -122,14 +123,14 @@ export default function DiaryPage({date, foods, entries, mealCollapse, onDateCha
     window.requestAnimationFrame(() => scrollToRevealed(mealsRef.current));
   };
   useEffect(() => {
-    if (!editor || !editorRef.current) return;
+    if (!available || !editor || !editorRef.current) return;
     const nutrient = editor.focusNutrient ? editorRef.current.querySelector<HTMLElement>(`[data-entry-nutrient="${editor.focusNutrient}"]`) : null;
     const details = nutrient?.closest('details');
     if (details) details.open = true;
     const target = nutrient ?? (editor.focusFood ? editorRef.current.querySelector<HTMLElement>('.food-picker__trigger, .direct-nutrition input') : editorRef.current.querySelector<HTMLElement>('h3'));
     scrollToRevealed(nutrient || editor.focusFood ? target : editorRef.current);
     target?.focus({preventScroll: true});
-  }, [editor]);
+  }, [editor, available]);
   const totals = useMemo(() => entries.reduce((sum, entry) => {
     const values = stats(entry.foodSnapshot, entry.grams);
     for (const key of Object.keys(values) as (keyof typeof values)[]) sum[key] += values[key];
@@ -139,7 +140,7 @@ export default function DiaryPage({date, foods, entries, mealCollapse, onDateCha
   const groups = Array.from(new Set([...meals, ...entries.map(e => e.meal), ...(selectedMeal ? [selectedMeal] : [])]));
   const visibleEntries = selectedMeal === null ? entries : entries.filter(entry => entry.meal === selectedMeal);
 
-  return <div className="diary-page">
+  return <div className="diary-page" hidden={!available} inert={!available}>
     <div className="heading"><div><span className="eyebrow">TAGESÜBERSICHT</span><h1>Mein Ernährungstagebuch</h1></div>
       <DiaryDateNavigation date={date} onChange={changeDate}/></div>
     <MealFilter entries={entries} selected={selectedMeal} onSelect={selectMeal}/>

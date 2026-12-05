@@ -21,6 +21,7 @@ export function useBackupStatus() {
   const recordExport = useCallback(async () => {
     const value = await recordBackupExport();
     setLastExport(value); setFailed(false);
+    window.dispatchEvent(new Event('nutrition-backup-exported'));
   }, []);
   return {lastExport, loading, failed, recordExport, reload: () => setRetry(value => value + 1)};
 }

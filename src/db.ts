@@ -67,7 +67,7 @@ export function announceDataChange() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('nutrition-data-changed'));
 }
 
-export const dbPromise = openDB('nutrition-tracker', 7, {
+const openDatabase = async () => openDB('nutrition-tracker', 7, {
   upgrade(db, oldVersion, _newVersion, transaction) {
     if (oldVersion < 1) {
       db.createObjectStore('foods', {keyPath: 'id'});
@@ -97,6 +97,15 @@ export const dbPromise = openDB('nutrition-tracker', 7, {
     }
   },
 });
+
+export let dbPromise = openDatabase();
+// Opening can fail before React mounts. Keep the error available for the retry screen.
+void dbPromise.catch(() => {});
+export async function reconnectDatabase() {
+  const previous = dbPromise;
+  try {await previous;} catch {if (dbPromise === previous) dbPromise = openDatabase();}
+  return dbPromise;
+}
 
 export async function listFoods(): Promise<Food[]> {
   return (await (await dbPromise).getAll('foods')).sort((a: Food, b: Food) => a.name.localeCompare(b.name));
@@ -296,7 +305,7 @@ function isFood(food: Food): boolean {
     && (food.recipe === undefined || validRecipeFood(food)));
 }
 
-export async function restoreBackup(data: unknown) {
+export function validateBackup(data: unknown) {
   if (!data || typeof data !== 'object') throw Error('Ungültige Datei');
   const backup = data as Partial<Backup | LegacyBackup>;
   if (![1, 2, 3, 4, 5, 6].includes(backup.version!) || !Array.isArray(backup.foods) || !Array.isArray(backup.entries)) {
@@ -337,13 +346,18 @@ export async function restoreBackup(data: unknown) {
     }
     if (entry.foodSnapshot.directNutrition) throw Error('Ungültige Mengenangabe');
   }
+  return {backup, weights, goals, workspace, dailyNotes, drinks, completedDays};
+}
+
+export async function restoreBackup(data: unknown) {
+  const {backup, weights, goals, workspace, dailyNotes, drinks, completedDays} = validateBackup(data);
   // Validate everything before replacing local data, then restore all stores atomically.
   const db = await dbPromise;
   const tx = db.transaction(['foods', 'entries', 'weights', 'settings', 'templates', 'plans', 'shopping', 'notes', 'drinks'], 'readwrite');
   await tx.objectStore('foods').clear();
   await tx.objectStore('entries').clear();
-  for (const food of backup.foods) await tx.objectStore('foods').put(germanFood(food));
-  for (const entry of backup.entries) await tx.objectStore('entries').put(germanEntry(entry));
+  for (const food of backup.foods!) await tx.objectStore('foods').put(germanFood(food));
+  for (const entry of backup.entries!) await tx.objectStore('entries').put(germanEntry(entry));
   if (weights !== undefined) {
     await tx.objectStore('weights').clear();
     for (const record of weights) await tx.objectStore('weights').put(record);

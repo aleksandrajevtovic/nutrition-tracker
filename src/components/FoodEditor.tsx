@@ -35,7 +35,7 @@ export default function FoodEditor({food,existing,onSave,onClose,onSaveAndUse,im
   const [standardOpen,setStandardOpen] = useDraftState(`FoodEditor:${food.id}:standardOpen`, mode === 'portion');
   const [unitsOpen,setUnitsOpen] = useDraftState(`FoodEditor:${food.id}:unitsOpen`, food.pieceGrams !== undefined || food.sliceGrams !== undefined || reference.unit !== 'ml' && food.gramsPerMl !== undefined);
   const guard = useDraftGuard('Lebensmittel',{draft,reference,mode,reviewed},saving,'food-editor',importReview ? true : undefined);
-  const dialog = useImportDialog(() => {if (guard.confirmLeave()) onClose();}, active);
+  const dialog = useImportDialog(() => {if (!guard.confirmLeave()) return false;onClose();return true;}, active);
   const grams = referenceGrams(draft,reference);
   const normalized = scaleNutrients(draft,100/grams);
   const errors = attempted ? foodEditorErrors(draft,reference,Boolean(importReview),reviewed) : {};

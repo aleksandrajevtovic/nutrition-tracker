@@ -1,18 +1,26 @@
-import {useState} from 'react';
+import {useEffect, useLayoutEffect, useState, type RefObject} from 'react';
 import {CookingPot, Plus, ScanBarcode, Star} from 'lucide-react';
 import type {Food} from '../db';
 import {emptyFood} from '../nutrition';
 import {filterFoods} from '../foods';
 import FoodCard from './FoodCard';
 
-export default function FoodsPage({foods, onEdit, onDelete, onFavorite, onNewRecipe, onScan, onDuplicateRecipe}: {
+export type ProductsView = {search: string; filter: 'all' | 'favorites' | 'recipes'; scrollY: number};
+
+export default function FoodsPage({foods, view, onEdit, onDelete, onFavorite, onNewRecipe, onScan, onDuplicateRecipe}: {
+  view: RefObject<ProductsView>;
   foods: Food[]; onEdit: (food: Food) => void; onDelete: (food: Food) => void; onFavorite: (id: string) => Promise<void>;
   onNewRecipe: () => void;
   onScan: () => void;
   onDuplicateRecipe: (food: Food) => void;
 }) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'favorites' | 'recipes'>('all');
+  const [search, setSearch] = useState(view.current.search);
+  const [filter, setFilter] = useState<ProductsView['filter']>(view.current.filter);
+  useEffect(() => {view.current.search = search;view.current.filter = filter;}, [search, filter, view]);
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => window.scrollTo({top: view.current.scrollY, behavior: 'instant'}));
+    return () => {cancelAnimationFrame(frame);view.current.scrollY = window.scrollY;};
+  }, [view]);
   const filtered = filterFoods(foods, search, filter === 'favorites').filter(food => filter !== 'recipes' || food.recipe);
   return <>
     <div className="heading"><div><span className="eyebrow">MEINE DATENBANK</span><h1>Lebensmittel</h1></div>

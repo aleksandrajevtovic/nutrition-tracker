@@ -1,7 +1,7 @@
 import {germanError} from '../german';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {copyMealEntries, listEntries, listFoods, removeEntry, removeFood, saveFood, toggleFoodFavorite, type Entry, type Food} from '../db';
-import {getDataRevision, restoreDeletedEntry, restoreDeletedFood} from '../db';
+import {getDataRevision, reconnectDatabase, restoreDeletedEntry, restoreDeletedFood} from '../db';
 import {changeEntryAmountWithUndo, requestEntryEditUndo, requestEntryAdditionUndo, saveEntryWithUndo, undoEntryEdit, undoEntryAddition, type EntryEdit, type EntryAddition} from '../entryEdits';
 import {weightDate} from '../weight';
 import {useToast} from '../components/ToastProvider';
@@ -14,6 +14,11 @@ export function useNutritionData(date: string) {
   const [foods, setFoods] = useState<Food[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [entriesError, setEntriesError] = useState('');
+  const [entriesLoading, setEntriesLoading] = useState(true);
+  const [entriesAttempt, setEntriesAttempt] = useState(0);
   const [error, setErrorMessage] = useState('');
   const setError = useCallback((message: string) => {
     setErrorMessage(message);
@@ -30,18 +35,21 @@ export function useNutritionData(date: string) {
 
   useEffect(() => {
     let cancelled = false;
-    listFoods().then(values => {if (!cancelled) {setFoods(values); setReady(true);}})
-      .catch(e => {if (!cancelled) setError(germanError(e));});
+    setLoadError('');
+    reconnectDatabase().then(listFoods).then(values => {if (!cancelled) {setFoods(values); setReady(true);}})
+      .catch(e => {if (!cancelled) setLoadError(germanError(e));});
     return () => {cancelled = true;};
-  }, [setError]);
+  }, [loadAttempt]);
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
+    setEntriesError('');setEntriesLoading(true);
     setEntries([]);
     listEntries(date).then(values => {if (!cancelled) setEntries(values);})
-      .catch(e => {if (!cancelled) setError(germanError(e));});
+      .catch(e => {if (!cancelled) setEntriesError(germanError(e));})
+      .finally(() => {if (!cancelled) setEntriesLoading(false);});
     return () => {cancelled = true;};
-  }, [date, ready, setError]);
+  }, [date, ready, entriesAttempt]);
   useEffect(() => {
     if (!ready) return;
     const updated = () => {void refreshEntries().catch(error => setError(germanError(error)));};
@@ -67,7 +75,9 @@ export function useNutritionData(date: string) {
   }});
 
   return {
-    foods, entries, ready, error,
+    foods, entries, ready, error, loadError, entriesError, entriesLoading,
+    retryLoad: () => {setLoadError('');setLoadAttempt(value => value + 1);},
+    retryEntries: () => {setEntriesError('');setEntriesAttempt(value => value + 1);},
     reload: async () => {await refreshFoods(); await refreshEntries();},
     toggleFavorite: async (id: string) => {
       const food = await toggleFoodFavorite(id);

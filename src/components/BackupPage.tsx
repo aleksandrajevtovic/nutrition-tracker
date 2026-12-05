@@ -1,12 +1,14 @@
 import {germanError} from '../german';
 import {useRef, useState} from 'react';
 import {Download, Upload} from 'lucide-react';
-import {getBackup, restoreBackup} from '../db';
+import {getBackup, restoreBackup, validateBackup} from '../db';
+import {validExportTime} from '../backup';
 import {today} from '../nutrition';
 import {useToast} from './ToastProvider';
 import {useBackupStatus} from '../hooks/useBackupStatus';
 import BackupStatus from './BackupStatus';
 import CsvExport from './CsvExport';
+import BackupImportPreview, {type BackupPreview} from './BackupImportPreview';
 
 export default function BackupPage({onRestored}: {
   onRestored: () => Promise<void>;
@@ -16,6 +18,7 @@ export default function BackupPage({onRestored}: {
   const [busy, setBusy] = useState(false);
   const operation = useRef(false);
   const status = useBackupStatus();
+  const [preview, setPreview] = useState<BackupPreview>();
 
   async function download() {
     if (operation.current) return;
@@ -43,10 +46,21 @@ export default function BackupPage({onRestored}: {
     operation.current = true; setBusy(true);
     try {
       const parsed = JSON.parse(await file.text());
-      if (!confirm('Datensicherung importieren? Produkte, Rezepte und Tagebucheinträge werden ersetzt. Enthaltene Gewichtsdaten, Trinkdaten, Tagesziele, Tagesnotizen, Markierungen vollständiger Tage, Vorlagen, Wochenpläne und Einkaufslisten ersetzen die bisherigen Werte. Ältere Sicherungen ohne diese Bereiche lassen sie unverändert. Bitte vorher eine Datensicherung exportieren.')) return;
-      await restoreBackup(parsed); await onRestored(); notify('Datensicherung erfolgreich importiert.', 'success');
+      const result = validateBackup(parsed);
+      const replacements: [unknown, string][] = [[result.weights, 'Gewichte'], [result.goals, 'Tagesziele'], [result.dailyNotes, 'Tagesnotizen'], [result.drinks, 'Trinkmengen'], [result.completedDays, 'Vollständige Tage'], [result.workspace, 'Vorlagen, Wochenplanung und Einkaufsliste']];
+      setPreview({data: parsed, exportedAt: validExportTime(result.backup.exportedAt) ? result.backup.exportedAt : null,
+        foods: result.backup.foods!.length, recipes: result.backup.foods!.filter(food => food.recipe).length, entries: result.backup.entries!.length,
+        replaces: replacements.filter(([value]) => value !== undefined).map(([,label]) => label)});
     } catch (e) { notify(`Import fehlgeschlagen: ${germanError(e)}`, 'error'); }
     finally {operation.current = false; setBusy(false);}
+  }
+
+  async function importPreview() {
+    if (!preview || operation.current) return;
+    operation.current = true;setBusy(true);
+    try {await restoreBackup(preview.data);await onRestored();setPreview(undefined);notify('Datensicherung erfolgreich importiert.', 'success');}
+    catch (error) {notify(`Import fehlgeschlagen: ${germanError(error)}`, 'error');}
+    finally {operation.current = false;setBusy(false);}
   }
 
   return <>
@@ -65,5 +79,6 @@ export default function BackupPage({onRestored}: {
     <section className="panel settings"><h3>App installieren</h3>
       <p>Die App läuft als statische Website. Über „Zum Startbildschirm hinzufügen“ kannst du sie auf deinem Handy installieren. Nutzung ohne Internetverbindung ist nach dem ersten erfolgreichen Laden möglich.</p>
     </section>
+    {preview && <BackupImportPreview preview={preview} busy={busy} onClose={() => setPreview(undefined)} onImport={() => void importPreview()} onExport={() => void download()}/>}
   </>;
 }
