@@ -161,7 +161,7 @@ export default function EntryEditor({foods, date, entry, initialMeal = 'Frühst�
     </>}
     </>}
     <label>Notiz zum Eintrag (optional)<textarea aria-label="Notiz zum Eintrag (optional)" rows={3} value={note} disabled={saving} onChange={event => setNote(event.target.value)} placeholder="z. B. mit Kräutern zubereitet oder nach dem Training"/></label>
-    <div className="entry-editor__save-actions"><button className="primary wide" value="close" disabled={mode === 'food' && !valid || saving}><Check size={17}/>{saving ? 'Wird gespeichert…' : entry ? 'Änderungen speichern' : 'Zum Tag hinzufügen'}</button>
+    <div className="entry-editor__save-actions"><button className="primary wide" value="close" disabled={mode === 'food' && !valid || saving}><Check size={17}/>{saving ? 'Wird gespeichert…' : entry ? 'Änderungen speichern' : `Zu ${meal} hinzufügen`}</button>
       {!entry && <button type="submit" className="secondary wide" value="continue" disabled={mode === 'food' && !valid || saving}><Plus size={17}/>Speichern und weiteres hinzufügen</button>}</div>
   </form>
     {creatingFood && <FoodEditor key={creatingFood.id} food={creatingFood} existing={false} saveLabel="Speichern und zum Eintrag" description="Dein Tagebucheintrag bleibt erhalten. Nach dem Speichern gibst du die Menge ein."
