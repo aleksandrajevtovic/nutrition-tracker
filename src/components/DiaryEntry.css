@@ -23,6 +23,16 @@
 .diary-entry__nutrients dt { color: #617368; }
 .diary-entry__nutrients dd { margin: 3px 0 0; font-weight: 650; }
 .diary-entry__details .actions { justify-content: flex-end; }
+.entry[tabindex="-1"]:focus {outline: none;}
+.entry[tabindex="-1"]:focus-visible {outline: 2px solid #7ca58a;outline-offset: 3px;border-radius: 8px;}
+.entry.diary-entry--saved {border-radius: 8px;animation: diary-entry-saved 2.2s ease-out both;}
+@keyframes diary-entry-saved {
+  0%, 35% {background-color: #e7f1e2;box-shadow: inset 0 0 0 2px #a5c19a;}
+  100% {background-color: transparent;box-shadow: inset 0 0 0 2px transparent;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry.diary-entry--saved {animation: none;background-color: #e7f1e2;box-shadow: inset 0 0 0 2px #a5c19a;}
+}
 @media (min-width: 640px) {
   .diary-meals--compact .meal__heading { padding-inline: 16px; }
   .diary-meals--compact .meal__content > .entry { margin-inline: 16px; }

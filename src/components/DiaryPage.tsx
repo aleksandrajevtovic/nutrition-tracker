@@ -21,6 +21,7 @@ import './MealCard.css';
 import type {TransferEntry} from '../entryTransfer';
 import {goalFields, type GoalKey} from '../goals';
 import {nutrientMissing} from '../nutrientCoverage';
+import {useSavedEntryFeedback} from '../hooks/useSavedEntryFeedback';
 
 export default function DiaryPage({date, foods, entries, onDateChange, onSave, onDelete, onCopy, onQuantityChange, onSaveFood, onTransfer}: {
   date: string; foods: Food[]; entries: Entry[]; onDateChange: (date: string) => void;
@@ -116,6 +117,7 @@ export default function DiaryPage({date, foods, entries, onDateChange, onSave, o
   const editorRef = useRef<HTMLDivElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const mealsRef = useRef<HTMLDivElement>(null);
+  const showSavedEntry = useSavedEntryFeedback(mealsRef, date, editor !== null);
   const selectMeal = (meal: string | null) => {
     if (meal === selectedMeal) {if(meal)expandMeal(meal);window.requestAnimationFrame(() => scrollToRevealed(mealsRef.current)); return;}
     const hiddenQuantities = entries.filter(entry => meal !== null && entry.meal !== meal).map(entry => `quantity:${entry.id}`);
@@ -166,6 +168,7 @@ export default function DiaryPage({date, foods, entries, onDateChange, onSave, o
         expandMeal(entry.meal);
         if (selectedMeal !== null) setSelectedMeal(entry.meal);
         setEditor(keepOpen ? {entry:null,initialMeal:entry.meal,initialMode:entry.foodSnapshot.directNutrition ? 'direct' : 'food',session:crypto.randomUUID(),focusFood:true} : null);
+        if (editor.entry) showSavedEntry(entry);
       }}/></div>}
     <div className={view.compact ? 'diary-meals diary-meals--compact' : 'diary-meals'}>
     {visibleEntries.length === 0 ? <div className="empty"><BookOpen size={30}/><strong>{selectedMeal ? `Noch keine Einträge für ${selectedMeal}` : 'Noch keine Einträge'}</strong><p>{selectedMeal ? 'Füge ein Lebensmittel für diese Mahlzeit hinzu.' : 'Füge dein erstes Lebensmittel für diesen Tag hinzu.'}</p>

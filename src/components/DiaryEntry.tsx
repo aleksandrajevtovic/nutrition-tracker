@@ -38,14 +38,14 @@ export default function DiaryEntry({entry, compact, onEdit, onDelete, onQuantity
       setQuantityEditing(false);setQuantitySession(value=>value+1);
     }} onDelete={() => {if (confirmNavigation([`quantity:${entry.id}`])) void onDelete(entry.id);}}/>;
 
-  if (!compact) return <div ref={entryRef} className="entry diary-entry--full"><div className="diary-entry__main"><strong>{entry.foodSnapshot.name}</strong>
+  if (!compact) return <div ref={entryRef} data-entry-id={entry.id} tabIndex={-1} role="group" aria-label={`Eintrag: ${entry.foodSnapshot.name}`} className="entry diary-entry--full"><div className="diary-entry__main"><strong>{entry.foodSnapshot.name}</strong>
     {estimated}
     <button type="button" disabled={transferring} className="diary-entry__quantity-toggle" aria-label={`Menge für ${entry.foodSnapshot.name} ändern`} aria-expanded={quantityEditing} aria-controls={detailsId} onClick={() => {if (!quantityEditing || confirmNavigation([`quantity:${entry.id}`])) setQuantityEditing(value => !value);}}>
       <small>{quantity} · {Math.round(values.kcal)} kcal{missing.includes('protein') ? '' : ` · Eiweiß ${fmt(values.protein)} g`}</small><span><Pencil size={11} aria-hidden="true"/>Menge ändern</span></button>
     <div id={detailsId} hidden={!quantityEditing}>{quantityEditing && <QuickQuantity key={quantitySession} entry={entry} onSave={onQuantityChange}/>}</div>
     {entry.note?.trim() && <p className="diary-entry__note"><span>Notiz</span>{entry.note}</p>}</div>{actions}{transfer}</div>;
 
-  return <div ref={entryRef} className="entry diary-entry--compact">
+  return <div ref={entryRef} data-entry-id={entry.id} tabIndex={-1} role="group" aria-label={`Eintrag: ${entry.foodSnapshot.name}`} className="entry diary-entry--compact">
     <button type="button" className="diary-entry__toggle" aria-label={`${entry.foodSnapshot.name}: Details ${expanded ? 'einklappen' : 'aufklappen'}`}
       aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(value => !value)}>
       <span className="diary-entry__name" title={entry.foodSnapshot.name}>{entry.foodSnapshot.name}{estimated}</span>

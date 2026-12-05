@@ -35,6 +35,8 @@ Erfolgreiches Speichern oder ausdrücklich bestätigtes Verwerfen entfernt den b
 
 ## Geöffnete Bereiche direkt im Blick
 
+Nach erfolgreichem Bearbeiten eines Tagebucheintrags scrollt die App zum gespeicherten Eintrag, fokussiert ihn und hebt ihn kurz dezent hervor. Das funktioniert auch nach einem Mahlzeitenwechsel und in beiden Tagebuchansichten. Bei reduzierten Animationen erfolgt der Sprung ohne weiches Scrollen und die Hervorhebung ohne Animation. Speicherfehler behalten das Formular; „Speichern und weiteres hinzufügen“ bleibt beim nächsten Eingabeformular.
+
 Beim Öffnen von Tageszielen, Tagesnotizen, Getränke- und Gewichtsbereichen, Eintragsdetails, Mengenformularen, Kopier- und Vorlagenformularen sowie der Tagebuchsuche scrollt die App zum geöffneten Bereich. Auch erneut geöffnete Abschnitte und die Messwerttabelle werden sichtbar gemacht. Die Bewegung berücksichtigt die Systemeinstellung für reduzierte Animationen. Tippen, Speichern und Einklappen lösen keinen erneuten automatischen Sprung aus.
 
 ## Mengen und Einheiten
