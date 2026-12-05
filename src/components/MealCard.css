@@ -42,6 +42,9 @@
 .meal__identity h3 { margin: 0; }
 .meal__toggle { display: flex; align-items: center; justify-content: space-between; gap: 7px; width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; }
 .meal__toggle span { min-width: 0; overflow-wrap: anywhere; }
+.meal__title {display: flex;flex-direction: column;gap: 2px;}
+.meal__entry-count {color: #617368;font-size: 12px;font-weight: 500;line-height: 1.4;white-space: nowrap;}
+.meal__count-separator {display: none;}
 .meal__toggle svg { flex-shrink: 0; transition: transform .15s; }
 .meal__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .meal__add.iconbtn { background: transparent; color: #315c46; }
@@ -56,6 +59,8 @@
 .meal__content > .entry:first-child { border-top: 0; }
 
 @media (min-width: 640px) {
+  .meal__title {flex-direction: row;flex-wrap: wrap;align-items: baseline;column-gap: 6px;}
+  .meal__count-separator {display: inline;}
   .meal__heading { padding: 12px 22px; }
   .meal__content > .entry { margin-inline: 22px; }
   .meal-copy { margin-inline: 22px; }

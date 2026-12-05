@@ -114,6 +114,8 @@ Gewicht, Trinkmenge und Tagesnotizen liegen im standardmäßig geschlossenen Ber
 
 ## Kompakter Tagebuchmodus
 
+Mahlzeitenüberschriften zeigen neben Name und Kaloriensumme auch die Anzahl der Tagebucheinträge, beispielsweise „Frühstück · 4 Einträge“. Auf kleinen Bildschirmen steht die Anzahl platzsparend unter dem Namen. Sie bleibt auch eingeklappt sichtbar und aktualisiert sich beim Hinzufügen, Kopieren, Löschen und Rückgängig; mehrere Stück eines einzelnen Lebensmittels zählen dabei als ein Eintrag.
+
 Eintragsaktionen sind in beiden Tagebuchansichten über „…“ erreichbar: Bearbeiten, Kopieren/Verschieben und Löschen. Mengen lassen sich weiterhin direkt ändern. Das Menü unterstützt Pfeiltasten, Pos1/Ende und Escape, schließt beim Antippen außerhalb und bleibt innerhalb des sichtbaren Bildschirms. Rückgängig und der Schutz ungespeicherter Eingaben bleiben erhalten.
 
 Über „Kompakt“ neben „Mahlzeiten“ lässt sich die Tagebuchansicht umschalten. Ohne gespeicherte Auswahl startet das Tagebuch kompakt; eine bereits gewählte Ansicht bleibt erhalten. In der kompakten Ansicht zeigt jede Zeile Lebensmittelname und Kalorien. Ein Klick oder die Eingabe-/Leertaste auf der Zeile klappt den vollständigen Namen, Marke, Menge, Nährwerte, eine vorhandene Eintragsnotiz sowie Bearbeiten und Löschen auf. Mehrere Einträge können gleichzeitig geöffnet bleiben. Beim Wechsel des Datums starten die Details wieder eingeklappt.

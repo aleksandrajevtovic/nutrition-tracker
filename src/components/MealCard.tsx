@@ -18,9 +18,12 @@ export default function MealCard({meal,date,entries,compact,collapsed,copying,sa
   transferEntryId: string | null;onOpenTransfer: (entry: Entry) => boolean;onCloseTransfer: () => void;
 }) {
   const id=useId();
+  const entryCount = `${entries.length} ${entries.length === 1 ? 'Eintrag' : 'Einträge'}`;
   return <section className={`meal panel${collapsed ? ' meal--collapsed' : ''}`} aria-labelledby={`${id}-title`}>
     <div className="meal__heading"><div className="meal__identity"><h3 id={`${id}-title`} aria-label={meal}>
-      <button type="button" className="meal__toggle" aria-label={`${meal} ${collapsed ? 'aufklappen' : 'einklappen'}`} aria-expanded={!collapsed} aria-controls={`${id}-content`} onClick={onToggle}><span>{meal}</span><ChevronDown size={17} aria-hidden="true"/></button>
+      <button type="button" className="meal__toggle" aria-label={`${meal} ${collapsed ? 'aufklappen' : 'einklappen'}`} aria-describedby={`${id}-count`} aria-expanded={!collapsed} aria-controls={`${id}-content`} onClick={onToggle}>
+        <span className="meal__title"><span>{meal}</span><small id={`${id}-count`} className="meal__entry-count"><span className="meal__count-separator" aria-hidden="true">· </span>{entryCount}</small></span><ChevronDown size={17} aria-hidden="true"/>
+      </button>
     </h3><button type="button" className="iconbtn meal__add" title={`Lebensmittel zu ${meal} hinzufügen`} aria-label={`Lebensmittel zu ${meal} hinzufügen`} onClick={onAdd}><Plus size={17} aria-hidden="true"/></button></div>
     <b className="meal__calories">{Math.round(entries.reduce((sum,entry) => sum+stats(entry.foodSnapshot,entry.grams).kcal,0))} <small>kcal</small></b>
     {!collapsed && <div className="meal__tools">
