@@ -22,9 +22,11 @@ import type {TransferEntry} from '../entryTransfer';
 import {goalFields, type GoalKey} from '../goals';
 import {nutrientMissing} from '../nutrientCoverage';
 import {useSavedEntryFeedback} from '../hooks/useSavedEntryFeedback';
+import type {useMealCollapse} from '../hooks/useMealCollapse';
 
-export default function DiaryPage({date, foods, entries, onDateChange, onSave, onDelete, onCopy, onQuantityChange, onSaveFood, onTransfer}: {
+export default function DiaryPage({date, foods, entries, mealCollapse, onDateChange, onSave, onDelete, onCopy, onQuantityChange, onSaveFood, onTransfer}: {
   date: string; foods: Food[]; entries: Entry[]; onDateChange: (date: string) => void;
+  mealCollapse: ReturnType<typeof useMealCollapse>;
   onSave: (entry: Entry, conversions: Partial<Food>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onCopy: CopyMeal;
@@ -38,16 +40,7 @@ export default function DiaryPage({date, foods, entries, onDateChange, onSave, o
   const [searching, setSearching] = useState(false);
   const [selectedMeal, setSelectedMeal] = useDraftState<string | null>('DiaryPage:selectedMeal', null);
   const [transferEntryId,setTransferEntryId]=useDraftState<string | null>('DiaryPage:transferEntryId', null);
-  const [folded,setFolded] = useState({date,meals:new Set<string>()});
-  useEffect(() => {setFolded({date,meals:new Set<string>()});},[date]);
-  const expandMeal = (meal: string) => setFolded(previous => {
-    if(previous.date!==date || !previous.meals.has(meal))return previous;
-    const meals=new Set(previous.meals);meals.delete(meal);return {date,meals};
-  });
-  const toggleMeal = (meal: string) => setFolded(previous => {
-    const meals=new Set(previous.date===date ? previous.meals : []);
-    if(meals.has(meal))meals.delete(meal);else meals.add(meal);return {date,meals};
-  });
+  const {collapsedMeals, expandMeal, toggleMeal} = mealCollapse;
   const view = useDiaryView();
   const confirmNavigation = useNavigationGuard();
   useEffect(() => {
@@ -176,7 +169,7 @@ export default function DiaryPage({date, foods, entries, onDateChange, onSave, o
       : groups.filter(meal => selectedMeal === null || meal === selectedMeal).map(meal => {
         const group = visibleEntries.filter(e => e.meal === meal);
         if (!group.length) return null;
-        return <MealCard key={`${date}-${meal}`} date={date} meal={meal} entries={group} compact={view.compact} collapsed={folded.date===date && folded.meals.has(meal)}
+        return <MealCard key={`${date}-${meal}`} date={date} meal={meal} entries={group} compact={view.compact} collapsed={collapsedMeals.has(meal)}
           copying={copying===meal} savingTemplate={savingTemplate===meal} onToggle={() => toggleMeal(meal)} onExpand={() => expandMeal(meal)}
           onAdd={() => addToMeal(meal)} onEdit={openEditor} onDelete={onDelete} onQuantityChange={onQuantityChange} onCopy={onCopy}
           mealOptions={groups} onTransfer={async(source,targetDate,targetMeal,mode)=>{

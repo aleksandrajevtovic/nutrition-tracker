@@ -4,6 +4,7 @@ import {BarChart3, CalendarDays, CalendarPlus, Package, Settings} from 'lucide-r
 import type {Food} from './db';
 import {today} from './nutrition';
 import {useNutritionData} from './hooks/useNutritionData';
+import {useMealCollapse} from './hooks/useMealCollapse';
 import DiaryPage from './components/DiaryPage';
 import FoodsPage from './components/FoodsPage';
 import FoodEditor from './components/FoodEditor';
@@ -20,6 +21,7 @@ type Tab = 'today' | 'week' | 'foods' | 'planning' | 'settings';
 export default function App() {
   const [tab, setTab] = useDraftState<Tab>('App:tab', 'today');
   const [date, setDate] = useDraftState('App:date', today);
+  const mealCollapse = useMealCollapse(date);
   const [editing, setEditing] = useDraftState<Food | null>('App:editing', null);
   const [recipeCopySource, setRecipeCopySource] = useDraftState<string>('App:recipeCopySource');
   const editFood = (food: Food) => {setRecipeCopySource(undefined); setEditing(food);};
@@ -33,7 +35,7 @@ export default function App() {
   return <div className="app">
     <header><div className="brand"><span className="logo">◒</span><div><strong>Ernährungstagebuch</strong><small>Deine Ernährung im Überblick</small></div></div></header>
     <main>
-      {tab === 'today' && <DiaryPage date={date} foods={data.foods} entries={data.entries}
+      {tab === 'today' && <DiaryPage date={date} foods={data.foods} entries={data.entries} mealCollapse={mealCollapse}
         onDateChange={setDate} onSave={data.persistEntry} onDelete={data.deleteEntry} onCopy={data.copyMeal} onQuantityChange={data.persistQuantity} onSaveFood={data.persistFood} onTransfer={data.transferEntry}/>}
       {tab === 'foods' && <FoodsPage foods={data.foods} onEdit={editFood} onDelete={data.deleteFood} onFavorite={data.toggleFavorite} onNewRecipe={() => editFood(emptyRecipeFood())} onScan={() => setImporting(true)}
         onDuplicateRecipe={food => {setEditing(duplicateRecipeFood(food)); setRecipeCopySource(food.name);}}/>}
