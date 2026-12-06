@@ -325,9 +325,12 @@ test('catalogue selections are protected on back and recovered after reload',asy
   await page.waitForFunction(()=>window.history.state?.nutritionTrackerNavigation?.modal===true);assert.equal(await library.getByRole('checkbox',{name:'Ei, roh',exact:true}).isChecked(),true);
   await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('Kartoffeln');
   await library.getByRole('checkbox',{name:'Nur noch nicht vorhandene',exact:true}).check();
+  await library.getByRole('button',{name:'Ausgewählt (1)',exact:true}).click();
   await page.waitForFunction(()=>localStorage.getItem('nutrition-tracker:unsaved-draft:v1')?.includes('BasicFoodLibrary:selected'));
   page.on('dialog',dialog=>dialog.accept());await page.reload();await page.getByRole('button',{name:'Entwurf fortsetzen',exact:true}).click();
-  library=basicLibrary(page);await library.waitFor();assert.equal(await library.getByLabel('Basislebensmittel suchen',{exact:true}).inputValue(),'Kartoffeln');
+  library=basicLibrary(page);await library.waitFor();assert.equal(await library.getByRole('button',{name:'Ausgewählt (1)',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await library.getByRole('checkbox',{name:'Ei, roh',exact:true}).isChecked(),true);
+  await library.getByRole('button',{name:'Alle Lebensmittel',exact:true}).click();assert.equal(await library.getByLabel('Basislebensmittel suchen',{exact:true}).inputValue(),'Kartoffeln');
   assert.equal(await library.getByRole('checkbox',{name:'Nur noch nicht vorhandene',exact:true}).isChecked(),true);
   await library.getByRole('button',{name:'1 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
   const foods=await records(page,'foods');assert.equal(foods.length,1);assert.equal(foods[0].name,'Ei, roh');
@@ -387,4 +390,42 @@ for(const width of [320,1440]) test(`missing-only filter combines search and cat
   await library.getByRole('button',{name:'6 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
   await page.locator('.toast').filter({hasText:'6 Basislebensmittel hinzugefügt.'}).waitFor();const saved=await records(page,'foods');assert.equal(saved.length,8);
   assert.deepEqual(saved.find(food=>food.id==='renamed-raw-egg'),data.foods[1]);
+});
+
+for(const width of [320,1440]) test(`selected view reviews all choices across filters and supports removing a food (${width}px)`,async t=>{
+  const page=await open(t,width),data=backup();await seed(page,data);await openBasics(page);const library=basicLibrary(page),choices=library.locator('.basic-library__list input[type=checkbox]');
+  await library.getByRole('checkbox',{name:'Ei, roh',exact:true}).check();
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('Jasmin');await library.getByRole('checkbox',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).check();
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('');await library.getByLabel('Basislebensmittel nach Kategorie filtern',{exact:true}).selectOption('Fisch');
+  await library.getByRole('checkbox',{name:'Kabeljau, roh, ohne Haut',exact:true}).check();await library.getByRole('checkbox',{name:'Nur noch nicht vorhandene',exact:true}).check();
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('Kabeljau');
+  await library.locator('.basic-library__body').evaluate(element=>{element.scrollTop=element.scrollHeight;});
+  await library.getByRole('button',{name:'Ausgewählt (3)',exact:true}).click();
+  assert.equal(await library.locator('.basic-library__body').evaluate(element=>element.scrollTop),0);
+  assert.equal(await choices.count(),3);assert.equal(await library.locator('.basic-library__list input:checked').count(),3);
+  assert.equal(await library.getByLabel('Basislebensmittel suchen',{exact:true}).isVisible(),false);assert.equal(await library.getByRole('button',{name:'Treffer auswählen',exact:true}).count(),0);
+  await library.getByRole('checkbox',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).click();await library.getByRole('button',{name:'Ausgewählt (2)',exact:true}).waitFor();
+  assert.equal(await choices.count(),2);assert.equal(await library.getByRole('checkbox',{name:'Ei, roh',exact:true}).isChecked(),true);
+  await library.getByRole('button',{name:'Alle Lebensmittel',exact:true}).click();
+  assert.equal(await library.getByLabel('Basislebensmittel suchen',{exact:true}).inputValue(),'Kabeljau');assert.equal(await library.getByLabel('Basislebensmittel nach Kategorie filtern',{exact:true}).inputValue(),'Fisch');
+  assert.equal(await library.getByRole('checkbox',{name:'Nur noch nicht vorhandene',exact:true}).isChecked(),true);assert.equal(await choices.count(),2);
+  await library.getByRole('button',{name:'Ausgewählt (2)',exact:true}).click();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+1),false);
+  const action=await library.getByRole('button',{name:'2 Lebensmittel hinzufügen',exact:true}).boundingBox();assert.ok(action && action.y+action.height<=(width<700?800:900));
+  await library.getByRole('button',{name:'2 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
+  await page.locator('.toast').filter({hasText:'2 Basislebensmittel hinzugefügt.'}).waitFor();const saved=await records(page,'foods');assert.equal(saved.length,3);
+  assert.deepEqual(saved.filter(food=>food.basicFood).map(food=>food.basicFood.code).sort(),['12-937','16-372']);
+});
+
+test('empty selection provides a return path and removing the last choice preserves keyboard focus',async t=>{
+  const page=await open(t);await openBasics(page);const library=basicLibrary(page);
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('Jasmin');await library.getByRole('button',{name:'Ausgewählt (0)',exact:true}).click();
+  await library.getByText('Noch keine Lebensmittel ausgewählt.',{exact:true}).waitFor();assert.equal(await library.getByRole('button',{name:'0 Lebensmittel hinzufügen',exact:true}).isDisabled(),true);
+  await library.getByRole('button',{name:'Lebensmittel auswählen',exact:true}).click();assert.equal(await library.getByLabel('Basislebensmittel suchen',{exact:true}).inputValue(),'Jasmin');
+  await library.getByRole('checkbox',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).check();await library.getByRole('button',{name:'Ausgewählt (1)',exact:true}).click();
+  await library.getByRole('checkbox',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).focus();await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.activeElement?.textContent==='Ausgewählt (0)');await library.getByText('Noch keine Lebensmittel ausgewählt.',{exact:true}).waitFor();
+  await library.getByRole('button',{name:'Lebensmittel auswählen',exact:true}).click();await library.getByRole('checkbox',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).check();
+  await library.getByRole('button',{name:'Ausgewählt (1)',exact:true}).click();await library.getByRole('button',{name:'Auswahl leeren',exact:true}).click();
+  await library.getByText('Noch keine Lebensmittel ausgewählt.',{exact:true}).waitFor();assert.equal((await records(page,'foods')).length,0);
 });
