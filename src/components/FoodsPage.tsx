@@ -7,12 +7,13 @@ import FoodCard from './FoodCard';
 
 export type ProductsView = {search: string; filter: 'all' | 'favorites' | 'recipes'; scrollY: number};
 
-export default function FoodsPage({foods, view, onEdit, onDelete, onFavorite, onNewRecipe, onScan, onDuplicateRecipe}: {
+export default function FoodsPage({foods, view, onEdit, onDelete, onFavorite, onNewRecipe, onScan, onDuplicateRecipe, onBasicFoods}: {
   view: RefObject<ProductsView>;
   foods: Food[]; onEdit: (food: Food) => void; onDelete: (food: Food) => void; onFavorite: (id: string) => Promise<void>;
   onNewRecipe: () => void;
   onScan: () => void;
   onDuplicateRecipe: (food: Food) => void;
+  onBasicFoods: () => void;
 }) {
   const [search, setSearch] = useState(view.current.search);
   const [filter, setFilter] = useState<ProductsView['filter']>(view.current.filter);
@@ -26,6 +27,7 @@ export default function FoodsPage({foods, view, onEdit, onDelete, onFavorite, on
     <div className="heading"><div><span className="eyebrow">MEINE DATENBANK</span><h1>Lebensmittel</h1></div>
       <div className="food-page__actions"><button className="secondary" onClick={onScan}><ScanBarcode size={17}/>Produkt scannen</button><button className="secondary" onClick={onNewRecipe}><CookingPot size={17}/>Neues Rezept</button>
         <button className="primary" onClick={() => onEdit(emptyFood())}><Plus size={17}/> Neu</button></div></div>
+    <button type="button" className="secondary basic-foods-open" onClick={onBasicFoods}><Plus size={17}/>Basislebensmittel hinzufügen</button>
     <input className="search" aria-label="Lebensmittel suchen" placeholder="Lebensmittel suchen…" value={search} onChange={e => setSearch(e.target.value)}/>
     <div className="food-filters" role="group" aria-label="Lebensmittel filtern">
       <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Alle Lebensmittel</button>

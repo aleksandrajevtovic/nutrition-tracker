@@ -6,6 +6,7 @@ import {germanError} from '../german';
 import {useToast} from './ToastProvider';
 import RecipeDetails from './RecipeDetails';
 import './FoodCard.css';
+import BasicFoodSource from './BasicFoodSource';
 
 export default function FoodCard({food, onEdit, onDelete, onFavorite, onDuplicateRecipe}: {
   food: Food; onEdit: (food: Food) => void; onDelete: (food: Food) => void; onFavorite: (id: string) => Promise<void>;
@@ -31,6 +32,7 @@ export default function FoodCard({food, onEdit, onDelete, onFavorite, onDuplicat
       </button>
     </div>
     <div className="food__facts">{food.recipe && <small><b>{Math.round(food.kcal * food.portionGrams / 100)} kcal pro Portion</b></small>}
+      <BasicFoodSource food={food}/>
       <small>{fmt(food.kcal)} kcal · Eiweiß {fmt(food.protein)} g · KH {fmt(food.carbs)} g · F {fmt(food.fat)} g / 100 g</small>
       {food.fiber === null && <small>Ballaststoffe: {food.recipe ? 'Unvollständig' : 'Nicht angegeben'}</small>}
       {food.source && <small className="food-source">Quelle: <a href={`https://world.openfoodfacts.org/product/${food.barcode ?? ''}`} target="_blank" rel="noreferrer">Open Food Facts</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL</a></small>}

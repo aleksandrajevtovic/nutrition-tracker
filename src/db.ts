@@ -21,6 +21,7 @@ export type Food = {
   brand: string;
   barcode?: string;
   source?: {type: 'openfoodfacts'; importedAt: string};
+  basicFood?: {dataset: 'cofid-2021'; code: string};
   kcal: number;
   protein: number;
   carbs: number;

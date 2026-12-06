@@ -19,6 +19,9 @@ import ProductImport from './components/ProductImport';
 import LoadError from './components/LoadError';
 import BackupReminder from './components/BackupReminder';
 import {DialogBackContext, initialNavigationRoute, useBrowserNavigation} from './hooks/useBrowserNavigation';
+import BasicFoodLibrary from './components/BasicFoodLibrary';
+import BasicFoodWelcome from './components/BasicFoodWelcome';
+import {useBasicFoodOffer} from './hooks/useBasicFoodOffer';
 
 type Tab = 'today' | 'week' | 'foods' | 'planning' | 'settings';
 
@@ -31,6 +34,8 @@ export default function App() {
   const editFood = (food: Food) => {setRecipeCopySource(undefined); setEditing(food);};
   const [importing, setImporting] = useDraftState('App:importing', false);
   const data = useNutritionData(date);
+  const basicOffer = useBasicFoodOffer(data.ready, data.foods);
+  const [basics, setBasics] = useDraftState<{preselectAll: boolean} | null>('App:basics', null);
   const confirmNavigation = useNavigationGuard();
   const history = useBrowserNavigation({tab, date}, next => {setTab(next.tab);setDate(next.date);}, confirmNavigation);
   const productsView = useRef<ProductsView>({search: '', filter: 'all', scrollY: 0});
@@ -43,13 +48,14 @@ export default function App() {
   return <DialogBackContext.Provider value={history.registerDialog}><div className="app">
     <header><div className="brand"><span className="logo">◒</span><div><strong>Ernährungstagebuch</strong><small>Deine Ernährung im Überblick</small></div></div></header>
     <main>
+      {tab === 'today' && basicOffer.offer && <BasicFoodWelcome onOpen={() => setBasics({preselectAll:true})} onDismiss={basicOffer.hide}/>}
       {tab !== 'settings' && <BackupReminder onOpen={() => navigate('settings')} revision={backupRevision}/>}
       {tab === 'today' && <>
         {data.entriesError ? <LoadError message="Die Tagesdaten konnten nicht geladen werden." detail={data.entriesError} onRetry={data.retryEntries}/> : data.entriesLoading ? <p role="status">Tagesdaten werden geladen…</p> : null}
         <DiaryPage date={date} foods={data.foods} entries={data.entries} available={!data.entriesLoading && !data.entriesError} mealCollapse={mealCollapse}
           onDateChange={value => history.navigate({tab: 'today', date: value})} onSave={data.persistEntry} onDelete={data.deleteEntry} onCopy={data.copyMeal} onQuantityChange={data.persistQuantity} onSaveFood={data.persistFood} onTransfer={data.transferEntry}/>
       </>}
-      {tab === 'foods' && <FoodsPage foods={data.foods} view={productsView} onEdit={editFood} onDelete={data.deleteFood} onFavorite={data.toggleFavorite} onNewRecipe={() => editFood(emptyRecipeFood())} onScan={() => setImporting(true)}
+      {tab === 'foods' && <FoodsPage foods={data.foods} view={productsView} onBasicFoods={() => setBasics({preselectAll:false})} onEdit={editFood} onDelete={data.deleteFood} onFavorite={data.toggleFavorite} onNewRecipe={() => editFood(emptyRecipeFood())} onScan={() => setImporting(true)}
         onDuplicateRecipe={food => {setEditing(duplicateRecipeFood(food)); setRecipeCopySource(food.name);}}/>}
       {tab === 'week' && <WeeklyPage date={date} onOpenDay={openDay}/>}
       {tab === 'planning' && <PlanningPage foods={data.foods} date={date} onOpenDay={openDay}/>}
@@ -62,6 +68,7 @@ export default function App() {
       <button className={tab === 'planning' ? 'active' : ''} onClick={() => navigate('planning')}><CalendarPlus size={20}/>Planen</button>
       <button className={tab === 'settings' ? 'active' : ''} aria-label="Datensicherung" onClick={() => navigate('settings')}><Settings size={20}/><span className="nav-label-short">Sicherung</span><span className="nav-label-full">Datensicherung</span></button>
     </nav>
+    {basics && <BasicFoodLibrary foods={data.foods} preselectAll={basics.preselectAll} onClose={() => setBasics(null)} onAdded={() => {setBasics(null);basicOffer.hide();}}/>}
     {importing && <ProductImport foods={data.foods} onSave={data.persistFood} onClose={() => setImporting(false)}/>}
     {editing && (editing.recipe ? <RecipeEditor key={editing.id} food={editing} foods={data.foods} existing={data.foods.some(f => f.id === editing.id)} copySource={recipeCopySource} onSaveFood={data.persistFood}
       onClose={() => setEditing(null)} onSave={async food => {await data.persistFood(food); setEditing(null);}}/>

@@ -15,6 +15,7 @@ import FoodPortions, {PortionNameSuggestions} from './FoodPortions';
 import FoodNutritionFields from './FoodNutritionFields';
 import FoodFieldError, {foodFieldProps} from './FoodFieldError';
 import './FoodEditor.css';
+import BasicFoodSource from './BasicFoodSource';
 
 const referenceMode = (reference: NutritionReference) => reference.unit === 'portion' ? 'portion' : reference.unit === 'ml' ? '100ml' : reference.amount === 100 ? '100g' : 'custom';
 
@@ -77,6 +78,7 @@ export default function FoodEditor({food,existing,onSave,onClose,onSaveAndUse,im
     }}>
       <div className="food-editor__header"><h2 id={`${prefix}-title`}>Lebensmittel {existing ? 'bearbeiten' : 'anlegen'}</h2><button type="button" className="iconbtn" aria-label="Schließen" disabled={saving} onClick={() => {if(guard.confirmLeave())onClose();}}>×</button></div>
       <div className="food-editor__body">
+        <BasicFoodSource food={food}/>
         {onAssignBarcode && <div className="food-editor__link-existing"><p className="hint">Dieses Produkt ist schon in deiner Lebensmittelliste?</p><button type="button" className="secondary wide" disabled={saving || !validBarcode(cleanBarcode(draft.barcode ?? ''))} onClick={() => onAssignBarcode(cleanBarcode(draft.barcode ?? ''))}>Vorhandenes Lebensmittel zuordnen</button></div>}
         {description && <p className="hint">{description}</p>}
         <section className="food-editor__section food-editor__product" aria-labelledby={`${prefix}-product-title`}><h3 id={`${prefix}-product-title`}>Produkt</h3>

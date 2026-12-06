@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test, {before, after} from 'node:test';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright-core';
+import {loadTypeScript} from '../helpers/typescript.mjs';
+const {basicFoods: catalogue}=await loadTypeScript(new URL('../../src/basicFoods.ts',import.meta.url));
+const catalogueSize=catalogue.length;
 
 const origin = 'http://127.0.0.1:4179/nutrition-tracker/';
 let server, browser, serverOutput = '';
@@ -253,4 +256,109 @@ test('opening a search result on another date retains its editor and selected me
   assert.equal(await editor(page).getByLabel('Menge',{exact:true}).inputValue(),'150');
   assert.equal(await editor(page).getByLabel('Notiz zum Eintrag (optional)',{exact:true}).inputValue(),'Abends gegessen');
   assert.equal(await page.getByRole('button',{name:/^Abendessen: /}).getAttribute('aria-pressed'),'true');
+});
+
+const basicLibrary=page=>page.getByRole('dialog',{name:'Basislebensmittel hinzufügen',exact:true});
+async function openBasics(page){await tab(page,'Produkte').click();await page.getByRole('button',{name:'Basislebensmittel hinzufügen',exact:true}).click();await basicLibrary(page).waitFor();}
+
+test('fresh users can review a preselected catalogue, search and add only their selection offline',async t=>{
+  const page=await open(t);await page.getByRole('heading',{name:'Mit Basislebensmitteln starten',exact:true}).waitFor();
+  assert.equal((await records(page,'foods')).length,0);
+  await page.context().setOffline(true);
+  await page.getByRole('button',{name:'Auswahl prüfen und übernehmen',exact:true}).click();const library=basicLibrary(page);
+  assert.equal(await library.getByRole('checkbox').count(),catalogueSize);assert.equal(await library.locator('input[type=checkbox]:checked').count(),catalogueSize);
+  await library.getByRole('button',{name:'Auswahl leeren',exact:true}).click();
+  await library.getByLabel('Basislebensmittel nach Kategorie filtern',{exact:true}).selectOption('Eier');
+  assert.equal(await library.getByRole('checkbox').count(),2);await library.getByRole('checkbox',{name:'Ei, gekocht',exact:true}).check();
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('nichtvorhanden');
+  await library.getByText('Keine Basislebensmittel gefunden.',{exact:false}).waitFor();
+  await library.getByRole('button',{name:'1 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
+  await page.locator('.toast').filter({hasText:'1 Basislebensmittel hinzugefügt.'}).waitFor();
+  const foods=await records(page,'foods');assert.equal(foods.length,1);assert.equal(foods[0].name,'Ei, gekocht');assert.equal(foods[0].basicFood.code,'12-940');
+});
+
+test('skipping the welcome persists without creating foods and the manual catalogue stays available',async t=>{
+  const page=await open(t);await page.getByRole('button',{name:'Überspringen',exact:true}).click();
+  await page.getByRole('heading',{name:'Mit Basislebensmitteln starten',exact:true}).waitFor({state:'hidden'});
+  await page.reload();await page.getByRole('heading',{name:'Mein Ernährungstagebuch',exact:true}).waitFor();
+  assert.equal(await page.getByRole('heading',{name:'Mit Basislebensmitteln starten',exact:true}).count(),0);assert.equal((await records(page,'foods')).length,0);
+  await openBasics(page);assert.equal(await basicLibrary(page).locator('input[type=checkbox]:checked').count(),0);
+});
+
+test('manual foods are recognised by aliases and never overwritten by the starter selection',async t=>{
+  const page=await open(t),data=backup();data.foods[0]={...data.foods[0],name:'Gekochtes Ei',kcal:155};
+  await seed(page,data);await openBasics(page);const library=basicLibrary(page);
+  assert.equal(await library.getByRole('checkbox',{name:'Ei, gekocht',exact:true}).isDisabled(),true);
+  await library.getByRole('button',{name:'Alle auswählen',exact:true}).click();
+  await library.getByRole('button',{name:`${catalogueSize-1} Lebensmittel hinzufügen`,exact:true}).click();await library.waitFor({state:'hidden'});
+  await page.locator('.toast').filter({hasText:`${catalogueSize-1} Basislebensmittel hinzugefügt.`}).waitFor();
+  const foods=await records(page,'foods');assert.equal(foods.length,catalogueSize);assert.equal(foods.find(food=>food.id==='food-0').kcal,155);
+  await page.getByRole('button',{name:'Basislebensmittel hinzufügen',exact:true}).click();assert.equal(await basicLibrary(page).getByRole('checkbox').count(),catalogueSize);
+  assert.equal(await basicLibrary(page).locator('input[type=checkbox]:not(:disabled)').count(),0);
+  assert.equal(await basicLibrary(page).getByRole('button',{name:'0 Lebensmittel hinzufügen',exact:true}).isDisabled(),true);
+});
+
+test('imported basics work in diary units, remain editable and deleted products do not reappear',async t=>{
+  const page=await open(t);await openBasics(page);let library=basicLibrary(page);
+  await library.getByRole('checkbox',{name:'Ei, gekocht',exact:true}).check();await library.getByRole('button',{name:'1 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
+  await page.locator('.toast').filter({hasText:'1 Basislebensmittel hinzugefügt.'}).waitFor();await dismiss(page);
+  await page.getByRole('button',{name:'Ei, gekocht als Favorit markieren',exact:true}).click();
+  await tab(page,'Tagebuch').click();await page.getByRole('button',{name:'Lebensmittel hinzufügen',exact:true}).click();
+  await editor(page).locator('.food-picker__trigger').click();await editor(page).getByRole('option',{name:'Ei, gekocht',exact:true}).click();
+  await editor(page).getByLabel('Einheit',{exact:true}).selectOption('piece');await editor(page).getByLabel('Menge',{exact:true}).fill('2');
+  await editor(page).getByRole('button',{name:'Zu Frühstück hinzufügen',exact:true}).click();await page.locator('[data-entry-id]').waitFor();
+  let entries=await records(page,'entries');assert.equal(entries[0].grams,110);assert.equal(entries[0].foodSnapshot.kcal,143);
+  await tab(page,'Produkte').click();await page.getByRole('button',{name:'Ei, gekocht bearbeiten',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Lebensmittel bearbeiten',exact:true});await dialog.getByLabel('Kalorien / 100 g',{exact:true}).fill('200');
+  await dialog.getByRole('button',{name:'Produkt speichern',exact:true}).click();await dialog.waitFor({state:'hidden'});
+  entries=await records(page,'entries');assert.equal(entries[0].foodSnapshot.kcal,143);assert.equal((await records(page,'foods'))[0].kcal,200);
+  await dismiss(page);page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Ei, gekocht löschen',exact:true}).click();
+  await page.locator('.toast').filter({hasText:'Lebensmittel erfolgreich gelöscht.'}).waitFor();await page.reload();
+  await page.getByRole('heading',{name:'Lebensmittel',exact:true}).waitFor();assert.equal((await records(page,'foods')).length,0);assert.equal((await records(page,'entries')).length,1);
+  await tab(page,'Tagebuch').click();await page.getByRole('heading',{name:'Mein Ernährungstagebuch',exact:true}).waitFor();assert.equal(await page.getByRole('heading',{name:'Mit Basislebensmitteln starten',exact:true}).count(),0);
+  await openBasics(page);library=basicLibrary(page);assert.equal(await library.getByRole('checkbox',{name:'Ei, gekocht',exact:true}).isEnabled(),true);
+});
+
+test('catalogue selections are protected on back and recovered after reload',async t=>{
+  const page=await open(t);await openBasics(page);let library=basicLibrary(page);
+  await library.getByRole('checkbox',{name:'Ei, roh',exact:true}).check();page.once('dialog',dialog=>dialog.dismiss());await back(page);
+  await page.waitForFunction(()=>window.history.state?.nutritionTrackerNavigation?.modal===true);assert.equal(await library.getByRole('checkbox',{name:'Ei, roh',exact:true}).isChecked(),true);
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('Kartoffeln');
+  await page.waitForFunction(()=>localStorage.getItem('nutrition-tracker:unsaved-draft:v1')?.includes('BasicFoodLibrary:selected'));
+  page.on('dialog',dialog=>dialog.accept());await page.reload();await page.getByRole('button',{name:'Entwurf fortsetzen',exact:true}).click();
+  library=basicLibrary(page);await library.waitFor();assert.equal(await library.getByLabel('Basislebensmittel suchen',{exact:true}).inputValue(),'Kartoffeln');
+  await library.getByRole('button',{name:'1 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
+  const foods=await records(page,'foods');assert.equal(foods.length,1);assert.equal(foods[0].name,'Ei, roh');
+});
+
+test('the catalogue fits phones, tablets and desktop with reachable sticky actions',async t=>{
+  for(const width of [320,360,768,1440]) {
+    const page=await open(t,width);await page.getByRole('button',{name:'Auswahl prüfen und übernehmen',exact:true}).click();const library=basicLibrary(page);await library.waitFor();
+    await library.locator('.basic-library__body').evaluate(element=>{element.scrollTop=element.scrollHeight;});
+    const save=await library.getByRole('button',{name:`${catalogueSize} Lebensmittel hinzufügen`,exact:true}).boundingBox();
+    assert.ok(save && save.y>=0 && save.y+save.height<=(width<700?800:900));assert.ok(save.height>=44);
+    assert.equal(await library.locator('.basic-library__body').evaluate(element=>element.scrollWidth>element.clientWidth+1),false);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+1),false);
+  }
+});
+
+test('additional foods can be found by rice name and category, then logged with their portion sizes',async t=>{
+  const page=await open(t);await openBasics(page);const library=basicLibrary(page);
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('Jasmin');
+  assert.equal(await library.getByRole('checkbox').count(),1);
+  await library.getByRole('checkbox',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).check();
+  await library.getByLabel('Basislebensmittel suchen',{exact:true}).fill('');
+  await library.getByLabel('Basislebensmittel nach Kategorie filtern',{exact:true}).selectOption('Fisch');
+  assert.equal(await library.getByRole('checkbox').count(),5);
+  await library.getByRole('checkbox',{name:'Kabeljau, roh, ohne Haut',exact:true}).check();
+  await library.getByRole('button',{name:'2 Lebensmittel hinzufügen',exact:true}).click();await library.waitFor({state:'hidden'});
+  await page.locator('.toast').filter({hasText:'2 Basislebensmittel hinzugefügt.'}).waitFor();
+  const foods=await records(page,'foods');assert.equal(foods.length,2);
+  const rice=foods.find(food=>food.basicFood.code==='11-874');assert.equal(rice.kcal,352);assert.equal(rice.portions.find(portion=>portion.name==='Klein').grams,50);
+  await dismiss(page);await tab(page,'Tagebuch').click();await page.getByRole('button',{name:'Lebensmittel hinzufügen',exact:true}).click();
+  await editor(page).locator('.food-picker__trigger').click();await editor(page).getByRole('option',{name:'Jasminreis (Thai-Duftreis), trocken',exact:true}).click();
+  await editor(page).getByLabel('Portionsgröße',{exact:true}).selectOption('Klein');await editor(page).getByLabel('Menge',{exact:true}).fill('2');
+  await editor(page).getByRole('button',{name:'Zu Frühstück hinzufügen',exact:true}).click();await page.locator('[data-entry-id]').waitFor();
+  const entry=(await records(page,'entries'))[0];assert.equal(entry.grams,100);assert.equal(entry.foodSnapshot.portionName,'Klein');assert.equal(entry.foodSnapshot.kcal,352);
+  assert.equal((await records(page,'foods')).find(food=>food.id===rice.id).portionGrams,75);
 });

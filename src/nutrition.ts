@@ -58,6 +58,7 @@ export function validFood(food: Food): boolean {
       && food.directNutrition.missing.every(key => ['protein','carbs','sugar','fat','fiber'].includes(key) && (food[key] === 0 || key === 'fiber' && food.fiber === null))))
     && (food.barcode === undefined || validBarcode(food.barcode))
     && (food.source === undefined || (food.source?.type === 'openfoodfacts' && typeof food.source.importedAt === 'string' && Number.isFinite(Date.parse(food.source.importedAt))))
+    && (food.basicFood === undefined || (food.basicFood?.dataset === 'cofid-2021' && typeof food.basicFood.code === 'string' && /^\d{2}-\d{3,4}$/.test(food.basicFood.code)))
     && (food.portions === undefined || (Array.isArray(food.portions)
       && food.portions.every(portion => portion && typeof portion.name === 'string' && portion.name.trim() && isPositive(portion.grams)
         && (portion.name.trim() !== food.portionName.trim() || portion.grams === food.portionGrams))
