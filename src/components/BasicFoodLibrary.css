@@ -11,6 +11,9 @@
 .basic-library__filters { display:grid; gap:12px; margin:14px 0; }
 .basic-library__filters label { font-size:13px; font-weight:700; color:#617368; }
 .basic-library__filters input, .basic-library__filters select { display:block; width:100%; min-height:44px; margin-top:5px; padding:10px; border:1px solid #dbe4dc; border-radius:10px; background:white; color:#22332a; }
+.basic-library__availability { display:flex; align-items:center; gap:9px; min-height:44px; margin:4px 0 12px; color:#315c46; font-size:13px; font-weight:600; cursor:pointer; }
+.basic-library__availability input { width:20px; height:20px; margin:0; flex-shrink:0; accent-color:#315c46; }
+.basic-library__empty { margin:14px 0; }
 .basic-library__selection, .basic-library__selection > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .basic-library__selection > span { flex-basis:100%; font-size:13px; color:#617368; }
 .basic-library__selection button { font-size:12px; padding:8px 10px; }
